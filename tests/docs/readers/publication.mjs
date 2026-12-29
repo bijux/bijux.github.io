@@ -25,7 +25,7 @@ const verifyRefusals = arguments_.length === 1;
 const runtime = path.resolve(process.env.DOCS_READER_RUNTIME || 'artifacts/docs/reader-runtime');
 const require = createRequire(path.join(runtime, 'package.json'));
 assert.equal(process.versions.node, '24.21.0');
-assert.equal(require('playwright/package.json').version, '1.58.2');
+assert.equal(require('playwright/package.json').version, '1.66.1');
 const playwright = require('playwright');
 const mime = {
   '.html': 'text/html',

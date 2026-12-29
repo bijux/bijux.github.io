@@ -3,6 +3,7 @@
 ### [#131](https://github.com/bijux/bijux.github.io/pull/131) — qualify hub documentation dependencies
 
 - Update the Material and PyMdown documentation dependencies.
+- Qualify Playwright 1.66.1 for the documentation reader checks.
 - Adopt the accepted shared workflow and documentation authority.
 
 Newest first: PR dates follow GitHub merge records (UTC); tags follow Git ancestry.
