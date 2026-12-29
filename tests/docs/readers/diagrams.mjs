@@ -12,7 +12,7 @@ const reports = path.resolve(process.env.DOCS_READER_REPORT_DIR || 'artifacts/do
 const runtime = path.resolve(process.env.DOCS_READER_RUNTIME || 'artifacts/docs/reader-runtime');
 const require = createRequire(path.join(runtime, 'package.json'));
 assert.equal(process.versions.node, '24.21.0', 'reader checks require the admitted Node version');
-assert.equal(require('playwright/package.json').version, '1.58.2');
+assert.equal(require('playwright/package.json').version, '1.66.1');
 const playwright = require('playwright');
 const engines = (process.env.DOCS_READER_BROWSERS || 'chromium firefox webkit').split(/\s+/).filter(Boolean);
 assert(engines.length && engines.every(engine => ['chromium', 'firefox', 'webkit'].includes(engine)));
@@ -188,7 +188,7 @@ async function audit(engine) {
       records.push({ control: 'blocked-renderer', route: entry.route, rejected: true, failures: rejected.failures });
     } finally { await controlContext.close(); }
   } finally { await browser.close(); }
-  const report = { engine, node: process.versions.node, playwright: '1.58.2', origin, authoredSha256, pages: pages.length, authoredDiagrams: pages.reduce((total, entry) => total + entry.diagrams.length, 0), records, failedCases: failures.length };
+  const report = { engine, node: process.versions.node, playwright: '1.66.1', origin, authoredSha256, pages: pages.length, authoredDiagrams: pages.reduce((total, entry) => total + entry.diagrams.length, 0), records, failedCases: failures.length };
   await writeFile(path.join(reports, `${engine}.json`), JSON.stringify(report, null, 2) + '\n');
   console.log(`${engine}: ${records.filter(record => !record.control).length} page cases, ${report.authoredDiagrams} authored diagrams, ${failures.length} failures; blocked renderer rejected`);
   return failures.length;
