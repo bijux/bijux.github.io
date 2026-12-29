@@ -13,11 +13,13 @@ from .contract import (
     digest,
     json_data,
     read_owned,
+    retained_templates,
     public_route,
     relative,
     site_url,
     source_inputs,
 )
+from .external_runtime import provider_bodies, recipe_paths
 from .html import (
     Document,
     csp_hash,
@@ -53,20 +55,22 @@ def _report_capability(report, bodies):
 
 def reviewed_providers(report, bodies):
     """Recheck finite provider calls from the same reviewed source body."""
-    if len(bodies) != 1:
-        raise AdmissionError("reviewed report class requires exactly one executable body")
+    expected = 3 if "external_runtime" in report.get("recipe", {}) else 1
+    if len(bodies) != expected:
+        raise AdmissionError("reviewed report executable body population differs")
     providers = report["providers"]
     if set(providers) != set(report["reviewed_provider_origins"]):
         raise AdmissionError("provider origin is not owner-reviewed")
+    executable_source = '\n'.join(body['body'] for body in bodies)
     observed_providers = set()
     for call in report["provider_calls"]:
         callee = call["callee"]
         if not re.fullmatch(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*", callee):
             raise AdmissionError("invalid reviewed provider call")
-        matches = list(re.finditer(re.escape(callee) + r"\s*\(", bodies[0]["body"]))
+        matches = list(re.finditer(re.escape(callee) + r"\s*\(", executable_source))
         for match in matches:
             literal = re.match(
-                r"\s*(['\"])(https://[^'\"]+)\1", bodies[0]["body"][match.end() :]
+                r"\s*(['\"])(https://[^'\"]+)\1", executable_source[match.end() :]
             )
             if literal is None:
                 raise AdmissionError(
@@ -99,7 +103,7 @@ def reviewed_providers(report, bodies):
             raise AdmissionError(
                 "provider privacy/attribution contract is incomplete"
             )
-        if origin not in bodies[0]["body"]:
+        if origin not in executable_source:
             raise AdmissionError(
                 "declared provider is not in reviewed executable source"
             )
@@ -107,6 +111,7 @@ def reviewed_providers(report, bodies):
 
 
 def _descriptor_inputs(descriptor):
+    retained_templates(descriptor)
     inputs = [descriptor["config"], *descriptor["producer_inputs"]]
     if descriptor.get("reader_purpose") is not None:
         inputs.append(descriptor["reader_purpose"])
@@ -186,7 +191,7 @@ def plan_embedded_reports(
     _config(repo_root, descriptor, build_receipt)
     mappings = {}
     checked_inputs = source_inputs(
-        repo_root, source_sha, _descriptor_inputs(descriptor)
+        repo_root, source_sha, _descriptor_inputs(descriptor), descriptor=descriptor
     )
     _, initial_bundle = bundle_identity(site)
     from .reader import purposes, insert, sitemap, search_index
@@ -219,7 +224,8 @@ def plan_embedded_reports(
         document = validate_report(original.decode(), report, product_base)
         bodies = executable_scripts(document)
         if report_class(report) == "static-reader":
-            recipe = report_recipe(repo_root, document, report, product_base, output)
+            recipe = report_recipe(repo_root, document, report, product_base, output,
+                                   source_sha=source_sha, source_descriptor=descriptor)
             providers = {}
         else:
             if len(bodies) != 1:
@@ -227,20 +233,13 @@ def plan_embedded_reports(
                     "reviewed report class requires exactly one executable body"
                 )
             producer_paths = {item["path"] for item in descriptor["producer_inputs"]}
-            recipe_paths = {
-                report["recipe"]["template"],
-                *[
-                    item["path"]
-                    for item in report["recipe"]["expansions"]
-                    if item.get("path")
-                ],
-            }
-            if not recipe_paths <= producer_paths:
+            if not recipe_paths(report['recipe']) <= producer_paths:
                 raise AdmissionError(
                     "renderer recipe lacks tracked producer fingerprint closure"
                 )
-            recipe = report_recipe(repo_root, document, report, product_base, output)
-            providers = reviewed_providers(report, bodies)
+            recipe = report_recipe(repo_root, document, report, product_base, output,
+                                   source_sha=source_sha, source_descriptor=descriptor)
+            providers = reviewed_providers(report, provider_bodies(repo_root, document, report, product_base, output, source_sha=source_sha, source_descriptor=descriptor))
         resource_records = []
         chunks = 0
         for resource_output, resource in sorted(report["resources"].items()):
@@ -400,7 +399,8 @@ def apply_plan(plan):
         raise AdmissionError("bundle changed after full preflight")
     if digest(Path(plan["descriptor_path"]).read_bytes()) != plan["descriptor_sha256"]:
         raise AdmissionError("descriptor changed after full preflight")
-    source_inputs(Path(plan["repo"]), plan["source_sha"], plan["source_inputs"])
+    descriptor = json_data(Path(plan["descriptor_path"]).read_bytes())
+    source_inputs(Path(plan["repo"]), plan["source_sha"], plan["source_inputs"], descriptor=descriptor)
     expected = plan_embedded_reports(
         Path(plan["repo"]),
         site,
@@ -439,12 +439,12 @@ def final_receipt(plan, final_build_receipt, final_policy_records):
         for entry in plan["navigation"]
     }
     site = Path(plan["site"])
-    source_inputs(Path(plan["repo"]), plan["source_sha"], plan["source_inputs"])
     if digest(Path(plan["descriptor_path"]).read_bytes()) != plan["descriptor_sha256"]:
         raise AdmissionError("descriptor changed before final receipt")
     descriptor = json_data(Path(plan["descriptor_path"]).read_bytes())
+    source_inputs(Path(plan["repo"]), plan["source_sha"], plan["source_inputs"], descriptor=descriptor)
     expected_inputs = source_inputs(
-        Path(plan["repo"]), plan["source_sha"], _descriptor_inputs(descriptor)
+        Path(plan["repo"]), plan["source_sha"], _descriptor_inputs(descriptor), descriptor=descriptor
     )
     from .reader import purposes, insert, verify_sitemap, verify_search_index
     if purposes(Path(plan["repo"]), site, descriptor) != plan.get("reader_purposes", {}):
