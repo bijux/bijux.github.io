@@ -1,5 +1,10 @@
 # Changelog
 
+### [#132](https://github.com/bijux/bijux.github.io/pull/132) — shared Ruby action update
+
+- Adopt the accepted shared Ruby Setup action v1.353.0 and refreshed managed components.
+- Preserve the independent documentation source pin.
+
 ### [#131](https://github.com/bijux/bijux.github.io/pull/131) — qualify hub documentation dependencies
 
 - Update the Material and PyMdown documentation dependencies.
