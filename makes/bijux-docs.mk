@@ -30,7 +30,7 @@ bijux-ui-source: ## Materialize the pinned UI documentation source
 
 bijux-docs-sync: bijux-ui-source ## Synchronize shared Bijux docs shell into docs assets
 	@mkdir -p "$(BIJUX_DOCS_LOG_DIR)"
-	@bash -o pipefail -c 'bash "$(BIJUX_DOCS_SYNC_SCRIPT)" 2>&1 | tee "$(BIJUX_DOCS_LOG_DIR)/sync.log"'
+	@bash -o pipefail -c 'BIJUX_UI_OFFLINE=1 bash "$(BIJUX_DOCS_SYNC_SCRIPT)" 2>&1 | tee "$(BIJUX_DOCS_LOG_DIR)/sync.log"'
 
 bijux-docs-check: bijux-ui-source ## Validate Bijux docs shell contract and drift checks
 	@mkdir -p "$(BIJUX_DOCS_LOG_DIR)" "$(BIJUX_DOCS_PYCACHE_DIR)" "$(BIJUX_DOCS_XDG_CACHE_DIR)" "$(BIJUX_DOCS_HYPOTHESIS_DIR)" "$(BIJUX_DOCS_CONTRACT_VENV_DIR)"

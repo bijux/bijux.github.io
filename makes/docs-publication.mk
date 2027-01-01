@@ -17,7 +17,7 @@ gh-docs-build: bijux-ui-source ## Build and qualify the exact production documen
 	  test "$${DOCS_SITE_DIR:-$(DOCS_PUBLICATION_SITE_DIR)}" = "$(DOCS_PUBLICATION_SITE_DIR)" || { echo "Exact production documentation artifact required" >&2; exit 1; }; \
 	  export SITE_URL="$(DOCS_PUBLICATION_SITE_URL)" PYTHONDONTWRITEBYTECODE=1; \
 	  test -n "$${BIJUX_UI_ROOT:-}" || { echo "Accepted UI checkout required" >&2; exit 1; }; \
-	  bash "$${BIJUX_UI_ROOT}/v1/tooling/sync_docs.sh" --check; \
+	  BIJUX_UI_OFFLINE=1 bash "$${BIJUX_UI_ROOT}/v1/tooling/sync_docs.sh" --check; \
 	  SITE_URL="$(DOCS_PUBLICATION_SITE_URL)" "$(DOCS_PUBLICATION_PYTHON)" "$(DOCS_PUBLICATION_BUILDER)" capture --site-url "$(DOCS_PUBLICATION_SITE_URL)" --site-dir "$(DOCS_PUBLICATION_SITE_DIR)" --config mkdocs.yml --build-command "make gh-docs-build" --verify-command "make gh-docs-verify"; \
 	  SITE_URL="$(DOCS_PUBLICATION_SITE_URL)" "$(DOCS_PUBLICATION_PYTHON)" "$(DOCS_PUBLICATION_BUILDER)" render --config mkdocs.yml --site-url "$(DOCS_PUBLICATION_SITE_URL)" --site-dir "$(DOCS_PUBLICATION_SITE_DIR)"; \
 	  $(MAKE) --no-print-directory docs-public-routes DOCS_SITE_DIR="$(DOCS_PUBLICATION_SITE_DIR)" SITE_URL="$(DOCS_PUBLICATION_SITE_URL)" PYTHON_BIN="$(DOCS_PUBLICATION_PYTHON)" DOCS_REDIRECT_REPORT=artifacts/website-security/csp.json; \
