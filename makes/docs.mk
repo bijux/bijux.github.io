@@ -12,8 +12,8 @@ DOCS_PORT            ?= 8000
 SITE_URL             ?= https://bijux.io/
 DOCS_ENV             :=
 PYTHON_BIN           ?= $(shell command -v python3 2>/dev/null)
-TABLE_GUARD          ?= .bijux/shared/bijux-docs/tooling/quality/markdown_table_guard.py
-DOCS_REDIRECT_PROCESSOR ?= .bijux/shared/bijux-docs/security/redirects.py
+TABLE_GUARD          ?= $(BIJUX_UI_ROOT)/v1/shared/bijux-docs/tooling/quality/markdown_table_guard.py
+DOCS_REDIRECT_PROCESSOR ?= $(BIJUX_UI_ROOT)/v1/shared/bijux-docs/security/redirects.py
 DOCS_REDIRECT_REPORT  ?= artifacts/website-security/redirects.json
 DOCS_PUBLIC_ROUTE_REPORT ?= artifacts/docs/readers/public-routes.json
 SITE_ICONS_DIR       ?= docs/assets/site-icons
@@ -32,7 +32,7 @@ endif
 .PHONY: docs docs-clean docs-require docs-serve docs-sanity docs-verify docs-public-routes gh-docs-verify docs-sync-root-icons
 
 ##@ Documentation
-docs-require: ## Verify the documentation build inputs are present
+docs-require: bijux-ui-source ## Verify the documentation build inputs are present
 	@test -f "$(MKDOCS_CFG)" || (echo "ERROR: missing $(MKDOCS_CFG)" && exit 1)
 	@test -f "$(DOCS_REQUIREMENTS)" || (echo "ERROR: missing $(DOCS_REQUIREMENTS)" && exit 1)
 	@test -n "$(DOCS_RUN)" || (echo "ERROR: install uv or mkdocs to build docs" && exit 1)
@@ -67,9 +67,9 @@ docs-sanity: docs-require ## Run lightweight documentation sanity checks
 	@$(MAKE) docs
 	@$(MAKE) docs-verify
 
-docs-verify: docs-standard-source ## Verify the exact production bundle, routes and search
+docs-verify: bijux-ui-source ## Verify the exact production bundle, routes and search
 	@mkdir -p "$(BIJUX_DOCS_LOG_DIR)"
-	@bash -o pipefail -c 'DOCS_SITE_DIR="$(DOCS_SITE_DIR)" SITE_URL="$(SITE_URL)" DOCS_PYTHON="$(PYTHON_BIN)" bash .bijux/shared/bijux-docs/tooling/scripts/verify_bijux_docs_site.sh 2>&1 | tee "$(BIJUX_DOCS_LOG_DIR)/site-verification.log"'
+	@bash -o pipefail -c 'DOCS_SITE_DIR="$(DOCS_SITE_DIR)" SITE_URL="$(SITE_URL)" DOCS_PYTHON="$(PYTHON_BIN)" bash $(BIJUX_UI_ROOT)/v1/shared/bijux-docs/tooling/scripts/verify_bijux_docs_site.sh 2>&1 | tee "$(BIJUX_DOCS_LOG_DIR)/site-verification.log"'
 	@$(MAKE) docs-public-routes
 
 docs-public-routes: ## Reject numbered hub URLs in navigation, canonical links, search and sitemap

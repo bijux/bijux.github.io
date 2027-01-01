@@ -1,5 +1,10 @@
 # Changelog
 
+### [#133](https://github.com/bijux/bijux.github.io/pull/133) — publish Hub documentation through UI
+
+- Select accepted bijux-ui/v1 as the renderer and regenerate the publication caller from accepted Std.
+- Preserve Hub route, reader and domain checks and qualify the publication artifact without deployment.
+
 ### [#132](https://github.com/bijux/bijux.github.io/pull/132) — shared Ruby action update
 
 - Adopt the accepted shared Ruby Setup action v1.353.0 and refreshed managed components.
